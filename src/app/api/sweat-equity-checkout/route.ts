@@ -1,9 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-// Adhara commerce records for the Sweat Equity $750/month subscription
 const WORKSPACE_SLUG = 'madisongriffinfitcom'
-const PRODUCT_ID = '8a8a4047-d4ae-442b-89a4-d73cb83bcc45'
-const PRICE_ID = '6400175c-5b11-45b4-83a4-ca7b6beccea0'
+
+// Adhara commerce records for each Sweat Equity checkout page
+const PLANS = {
+  // $750/month subscription at /sweat-equity/checkout
+  monthly: {
+    productId: '8a8a4047-d4ae-442b-89a4-d73cb83bcc45',
+    priceId: '6400175c-5b11-45b4-83a4-ca7b6beccea0',
+    checkoutPath: '/sweat-equity/checkout',
+  },
+  // Hidden $3,750 one-time payment for 6 months (6 for the price of 5) at /sweat-equity/checkout-6-months
+  sixMonths: {
+    productId: '4193c8f9-0e05-4874-9b62-4acb2c7e5f90',
+    priceId: '679e8d4a-2638-4edb-97b3-dade6fb61cf8',
+    checkoutPath: '/sweat-equity/checkout-6-months',
+  },
+} as const
 
 export async function POST(request: NextRequest) {
   const baseUrl = process.env.ADHARA_BASE_URL || 'https://api.adharaweb.com'
@@ -14,6 +27,7 @@ export async function POST(request: NextRequest) {
   if (!firstName) {
     return NextResponse.json({ error: 'First name is required.' }, { status: 400 })
   }
+  const plan = body.plan === 'sixMonths' ? PLANS.sixMonths : PLANS.monthly
   // Optional discount code, passed through from a private ?code= link (Adhara validates it)
   const discountCode =
     typeof body.discountCode === 'string' && /^[A-Za-z0-9_-]{3,50}$/.test(body.discountCode.trim())
@@ -26,13 +40,13 @@ export async function POST(request: NextRequest) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         item_type: 'product',
-        item_id: PRODUCT_ID,
-        price_id: PRICE_ID,
+        item_id: plan.productId,
+        price_id: plan.priceId,
         quantity: 1,
         ...(code ? { discount_code: code } : {}),
         // Stripe fills in {CHECKOUT_SESSION_ID}; the welcome page uses it to verify payment
         success_url: `${origin}/sweat-equity/welcome?session_id={CHECKOUT_SESSION_ID}&first_name=${encodeURIComponent(firstName)}`,
-        cancel_url: `${origin}/sweat-equity/checkout`,
+        cancel_url: `${origin}${plan.checkoutPath}`,
       }),
     })
 
