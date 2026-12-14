@@ -16,6 +16,12 @@ const PLANS = {
     priceId: '679e8d4a-2638-4edb-97b3-dade6fb61cf8',
     checkoutPath: '/sweat-equity/checkout-6-months',
   },
+  // Hidden $333/month discounted founder rate subscription at /sweat-equity/checkout-founder
+  founder: {
+    productId: '48d497eb-4810-4ece-a638-f9d62f608b18',
+    priceId: '77b438f0-020d-40ac-8021-7bf9a9c9284a',
+    checkoutPath: '/sweat-equity/checkout-founder',
+  },
 } as const
 
 export async function POST(request: NextRequest) {
@@ -27,7 +33,8 @@ export async function POST(request: NextRequest) {
   if (!firstName) {
     return NextResponse.json({ error: 'First name is required.' }, { status: 400 })
   }
-  const plan = body.plan === 'sixMonths' ? PLANS.sixMonths : PLANS.monthly
+  const plan =
+    body.plan === 'sixMonths' ? PLANS.sixMonths : body.plan === 'founder' ? PLANS.founder : PLANS.monthly
   // Optional discount code, passed through from a private ?code= link (Adhara validates it)
   const discountCode =
     typeof body.discountCode === 'string' && /^[A-Za-z0-9_-]{3,50}$/.test(body.discountCode.trim())
